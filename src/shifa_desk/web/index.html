@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shifa Desk</title>
+<style>
+:root{--p:#0f766e;--pd:#115e59;--bg:#f4f7f6;--card:#fff;--tx:#12201e;--mu:#5b6b68;--bd:#dfe7e5;--user:#0f766e}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1514;--card:#162120;--tx:#e8f0ee;--mu:#93a5a1;--bd:#243331}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:16px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--bd)}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--p);color:#fff;display:grid;place-items:center;font-weight:700}
+header h1{font-size:17px;margin:0}header small{display:block;color:var(--mu);font-size:12px}
+header .sp{flex:1}.link{background:none;border:0;color:var(--p);cursor:pointer;font:inherit;font-size:14px}
+main{flex:1;min-height:0;display:flex;flex-direction:column;width:100%}
+.box{width:min(400px,100%)}
+.box h2{margin:0 0 6px;font:600 28px/1.2 Georgia,'Times New Roman',serif}.box p{margin:0 0 18px;color:var(--mu)}
+label{display:block;font-size:13px;color:var(--mu);margin:12px 0 4px}
+input{width:100%;padding:14px;border:1px solid var(--bd);border-radius:10px;font:inherit;background:var(--card);color:var(--tx)}
+button.pri{width:100%;margin-top:16px;padding:12px;border:0;border-radius:10px;background:var(--p);color:#fff;font:600 16px inherit;cursor:pointer}
+button.pri:hover{background:var(--pd)}button:disabled{opacity:.5;cursor:default}
+.err{color:#c0392b;font-size:14px;min-height:20px;margin-top:8px}.hint{background:#fff7d6;color:#5c4a00;padding:8px 10px;border-radius:8px;font-size:13px;margin-top:10px}
+#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word}
+.bot{background:var(--card);border:1px solid var(--bd);align-self:flex-start;border-bottom-left-radius:4px}
+.me{background:var(--user);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.dots span{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:var(--mu);animation:b 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.3}40%{opacity:1}}
+.opts{display:flex;flex-wrap:wrap;gap:8px;align-self:flex-start;max-width:95%}
+.opt{padding:8px 12px;border:1px solid var(--p);color:var(--p);background:var(--card);border-radius:999px;font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.opt:hover:not(:disabled){background:var(--p);color:#fff}.opt small{display:block;color:var(--mu);font-size:12px}.opt:hover:not(:disabled) small{color:#d9f2ee}
+.appt{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;min-width:240px}
+.appt b{display:block}.appt span{color:var(--mu);font-size:13px}.appt div{display:flex;gap:8px;margin-top:8px}
+form#f{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--bd);background:var(--card)}
+form#f input{flex:1;border-radius:999px;padding:12px 16px;background:var(--bg)}
+form#f button{border:0;border-radius:999px;background:var(--p);color:#fff;padding:0 20px;font:600 15px inherit;cursor:pointer}
+.split{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:0}
+.hero{background:#0c4a45;color:#eaf6f4;display:flex;flex-direction:column;justify-content:center;gap:30px;padding:56px clamp(24px,6vw,88px)}
+.hero h2{font:600 clamp(30px,3.6vw,46px)/1.12 Georgia,'Times New Roman',serif;margin:0;max-width:15ch}
+.hero p{margin:0;font-size:17px;max-width:40ch;color:#b9d9d4}
+.slip{background:#fff;color:#12201e;border-radius:6px;max-width:340px;padding:18px 20px 16px;transform:rotate(-1.5deg);box-shadow:0 18px 40px rgba(0,0,0,.28)}
+.slip h3{margin:0 0 12px;font:600 15px system-ui}.slip dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px}
+.slip dt{color:#5b6b68}.slip dd{margin:0;font-weight:600}.slip hr{border:0;border-top:2px dashed #c9d6d3;margin:14px -20px 12px}.slip small{color:#5b6b68}
+.hero .note{font-size:14px;max-width:42ch}
+.side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px 24px}
+.stp{width:min(400px,100%);margin:0;color:var(--mu);font-size:14px}
+:focus-visible{outline:3px solid #5eead4;outline-offset:2px}
+@media(max-width:820px){.split{grid-template-columns:1fr;grid-template-rows:auto 1fr}.hero{padding:26px 22px;gap:10px}.hero h2{font-size:28px;max-width:none}.slip,.hero .note{display:none}.side{justify-content:flex-start;padding-top:28px}}
+@media (prefers-reduced-motion:reduce){.dots span{animation:none}}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">+</div>
+  <div><h1>Shifa Desk</h1><small id="clinic">Appointments</small></div>
+  <div class="sp"></div>
+  <button class="link hide" id="newchat">New chat</button>
+  <button class="link hide" id="logout">Log out</button>
+</header>
+<main>
+  <div class="split" id="auth">
+  <aside class="hero">
+    <h2>Book your clinic visit in one chat.</h2>
+    <p>Pick a time, get a reminder before you go, and skip the queue. Doctor ka appointment, bina line mein lage.</p>
+    <div class="slip" aria-hidden="true"><h3>Appointment slip (sample)</h3>
+      <dl><dt>Doctor</dt><dd>Dr. Ayesha Khan</dd><dt>Service</dt><dd>General checkup</dd><dt>When</dt><dd>Tue 22 Dec, 10:30 AM</dd><dt>Reminders</dt><dd>2 days and 3 hours before</dd></dl>
+      <hr><small>Reschedule or cancel anytime in the chat.</small></div>
+    <p class="note">The assistant never answers medical questions. They go straight to our staff.</p>
+  </aside>
+  <div class="side">
+  <p class="stp" id="stp">Step 1 of 3</p>
+  <section class="box" id="s-phone">
+    <h2>Book an appointment</h2><p>Enter your mobile number. We'll text you a code.</p>
+    <label>Mobile number</label><input id="phone" type="tel" placeholder="0300 1234567" autocomplete="tel">
+    <button class="pri" id="b-phone">Send code</button><div class="err" id="e-phone"></div>
+  </section>
+  <section class="box hide" id="s-otp">
+    <h2>Enter your code</h2><p id="otp-sub">We sent a 6-digit code.</p>
+    <input id="code" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code" style="text-align:center;letter-spacing:8px;font-size:22px">
+    <div class="hint hide" id="devhint"></div>
+    <button class="pri" id="b-otp">Verify</button><div class="err" id="e-otp"></div>
+    <button class="link" id="resend">Send a new code</button> · <button class="link" id="back">Change number</button>
+  </section>
+  <section class="box hide" id="s-reg">
+    <h2>Welcome! Create your profile</h2><p>Your number is verified. Just two more details.</p>
+    <label>Full name</label><input id="name" autocomplete="name" placeholder="e.g. Ali Raza">
+    <label>Date of birth</label><input id="dob" type="date">
+    <button class="pri" id="b-reg">Continue</button><div class="err" id="e-reg"></div>
+  </section>
+  </div></div>
+  <section class="hide" id="s-chat" style="flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:760px;margin:0 auto">
+    <div id="log"></div>
+    <form id="f"><input id="msg" placeholder="Type your message…" autocomplete="off"><button>Send</button></form>
+  </section>
+</main>
+<script>
+const $=s=>document.querySelector(s), esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+let token=localStorage.sd_token||'', pname=localStorage.sd_name||'', phone='', regTok='', convo=crypto.randomUUID(), busy=false, nameOnly=false;
+
+async function api(path,body){
+  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.detail||'Something went wrong'); return j;
+}
+function show(id){['phone','otp','reg','chat'].forEach(k=>{const e=$('#s-'+k);e.classList.toggle('hide',k!==id);if(k==='chat'&&k===id)e.style.display='flex'});
+  $('#auth').classList.toggle('hide',id==='chat');$('#stp').textContent='Step '+({phone:1,otp:2,reg:3}[id]||1)+' of 3';
+  $('#logout').classList.toggle('hide',id!=='chat');$('#newchat').classList.toggle('hide',id!=='chat')}
+async function guard(btn,err,fn){btn.disabled=true;$(err).textContent='';try{await fn()}catch(e){$(err).textContent=e.message}btn.disabled=false}
+
+async function sendCode(){const j=await api('/api/auth/request-otp',{phone:$('#phone').value});phone=j.phone;
+  $('#otp-sub').textContent='We sent a 6-digit code to '+phone;const h=$('#devhint');
+  if(j.dev_otp){h.textContent='Dev mode: your code is '+j.dev_otp;h.classList.remove('hide')}else h.classList.add('hide');
+  show('otp');$('#code').value='';$('#code').focus()}
+$('#b-phone').onclick=e=>guard(e.target,'#e-phone',sendCode);
+$('#phone').onkeydown=e=>{if(e.key==='Enter')$('#b-phone').click()};
+$('#resend').onclick=e=>guard(e.target,'#e-otp',sendCode);
+$('#back').onclick=()=>show('phone');
+$('#code').onkeydown=e=>{if(e.key==='Enter')$('#b-otp').click()};
+$('#b-otp').onclick=e=>guard(e.target,'#e-otp',async()=>{
+  const j=await api('/api/auth/verify-otp',{phone,code:$('#code').value});
+  if(j.status==='ok')return login(j);regTok=j.registration_token;nameOnly=j.status==='needs_name';regMode();show('reg');$('#name').focus()});
+$('#b-reg').onclick=e=>guard(e.target,'#e-reg',async()=>{
+  login(nameOnly?await api('/api/auth/set-name',{registration_token:regTok,name:$('#name').value})
+    :await api('/api/auth/register',{registration_token:regTok,name:$('#name').value,dob:$('#dob').value}))});
+function regMode(){$('#s-reg h2').textContent=nameOnly?'What should we call you?':'Welcome! Create your profile';
+  $('#s-reg p').textContent=nameOnly?'Your profile has no name yet. Add it once and we will remember it.':'Your number is verified. Just two more details.';
+  [$('#dob'),$('#dob').previousElementSibling].forEach(x=>x.classList.toggle('hide',nameOnly))}
+
+function login(j){token=j.token;pname=j.patient.name;localStorage.sd_token=token;localStorage.sd_name=pname;startChat()}
+function logout(){localStorage.removeItem('sd_token');localStorage.removeItem('sd_name');token='';show('phone')}
+$('#logout').onclick=logout;$('#newchat').onclick=()=>{convo=crypto.randomUUID();startChat(true)};
+
+function add(cls,html){const d=document.createElement('div');d.className=cls;d.innerHTML=html;$('#log').append(d);scroll();return d}
+function scroll(){const l=$('#log');l.scrollTop=l.scrollHeight}
+function opts(items,mk,onpick){const w=document.createElement('div');w.className='opts';
+  items.forEach(it=>{const b=document.createElement('button');b.className='opt';b.innerHTML=mk(it);
+    b.onclick=()=>{w.querySelectorAll('button').forEach(x=>x.disabled=true);onpick(it)};w.append(b)});$('#log').append(w);scroll()}
+function chips(list){opts(list,x=>esc(x[0]),x=>send(x[1],x[0]))}
+
+function startChat(fresh){show('chat');$('#log').innerHTML='';
+  add('m bot',fmt(`Assalam o Alaikum ${esc(pname)}! I'm Shifa Desk's assistant. I can book, move or cancel appointments. What would you like to do?`));
+  chips([['Book an appointment','I want to book an appointment'],['My appointments','Show my appointments'],['Ask a question','I have a question']])}
+
+async function send(text,shown){
+  if(busy||!text.trim())return;busy=true;$('#msg').value='';
+  document.querySelectorAll('.opts').forEach(o=>o.querySelectorAll('button').forEach(b=>b.disabled=true));
+  add('m me',fmt(shown||text));const bot=add('m bot','<span class="dots"><span></span><span></span><span></span></span>');let acc='';
+  try{
+    const r=await fetch('/api/chat/stream',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({message:text,conversation_id:convo})});
+    if(r.status===401){logout();return}
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+      let i;while((i=buf.indexOf('\n\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+2);if(!line.startsWith('data: '))continue;
+        const ev=JSON.parse(line.slice(6));
+        if(ev.type==='token'){acc+=ev.text;bot.innerHTML=fmt(acc);scroll()}
+        else if(ev.type==='error'){acc=ev.text;bot.innerHTML=fmt(acc)}
+        else if(ev.type==='ui')renderUi(ev)}}
+  }catch(e){bot.textContent='Connection problem. Please try again.'}
+  if(!acc)bot.remove();
+  if(/confirm|تصدیق/i.test(acc)&&/[?؟]/.test(acc))chips([['Yes, confirm','Yes, confirm'],['No','No']]);
+  busy=false;$('#msg').focus();
+}
+function renderUi(ev){
+  if(ev.kind==='slots')opts(ev.items,s=>`${esc(s.label)}<small>${esc(s.doctor)}</small>`,
+    s=>send(`[picked slot] slot_id=${s.slot_id} (${s.label}, ${s.doctor})`,`${s.label} · ${s.doctor}`));
+  if(ev.kind==='appointments')ev.items.forEach(a=>{const c=document.createElement('div');c.className='appt';
+    c.innerHTML=`<b>${esc(a.label)}</b><span>${esc(a.doctor)} · ${esc(a.service)} · ${esc(a.status)}</span><div></div>`;
+    [['Reschedule','reschedule'],['Cancel','cancel']].forEach(([t,k])=>{const b=document.createElement('button');b.className='opt';b.textContent=t;
+      b.onclick=()=>send(`[${k}] appointment_id=${a.appointment_id}`,`${t} ${a.label}`);c.querySelector('div').append(b)});
+    $('#log').append(c);scroll()})}
+$('#f').onsubmit=e=>{e.preventDefault();send($('#msg').value)};
+
+token?startChat():show('phone');
+</script>
+</body>
+</html>

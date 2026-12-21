@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shifa Desk · Staff</title>
+<style>
+:root{--p:#0f766e;--bg:#f4f7f6;--card:#fff;--tx:#12201e;--mu:#5b6b68;--bd:#dfe7e5;--red:#c0392b;--amb:#b7791f}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1514;--card:#162120;--tx:#e8f0ee;--mu:#93a5a1;--bd:#243331}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--bd)}
+header h1{font-size:17px;margin:0;flex:1}.logo{width:32px;height:32px;border-radius:9px;background:var(--p);color:#fff;display:grid;place-items:center;font-weight:700}
+main{max-width:1000px;margin:0 auto;padding:20px}.hide{display:none!important}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 10px}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}.kpi b{font-size:26px;display:block}.kpi span{color:var(--mu);font-size:13px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--bd);font-size:14px}th{color:var(--mu);font-weight:500}
+button{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.g{border-color:var(--p);color:var(--p)}button.r{border-color:var(--red);color:var(--red)}button.pri{background:var(--p);color:#fff;border:0;padding:10px 16px}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:var(--bd)}.tag.completed{background:#d5f0e8;color:#0b5d4b}.tag.no_show{background:#f8d9d5;color:var(--red)}.tag.confirmed{background:#dbeafe;color:#1d4ed8}
+.ho{border-left:4px solid var(--amb);padding:8px 12px;margin-bottom:8px;background:var(--bg);border-radius:6px}.ho.urgent{border-color:var(--red)}.ho small{color:var(--mu)}
+.bars{display:flex;align-items:flex-end;gap:10px;height:120px}.bar{flex:1;text-align:center;font-size:11px;color:var(--mu)}.bar i{display:block;background:var(--p);border-radius:4px 4px 0 0;min-height:2px}
+#login{max-width:340px;margin:12vh auto}input{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;font:inherit;background:var(--bg);color:var(--tx);margin:10px 0}
+.err{color:var(--red);min-height:20px}.mu{color:var(--mu)}
+</style>
+</head>
+<body>
+<header><div class="logo">+</div><h1>Shifa Desk · Staff <span class="mu" id="clinic"></span></h1><button class="hide" id="out">Log out</button></header>
+<main>
+  <div class="card" id="login"><h2>Staff login</h2><input id="pw" type="password" placeholder="Password"><button class="pri" id="go" style="width:100%">Log in</button><div class="err" id="err"></div></div>
+  <div id="dash" class="hide">
+    <div class="kpis">
+      <div class="kpi"><b id="k-today">0</b><span>Appointments today</span></div>
+      <div class="kpi"><b id="k-ho">0</b><span>Open handoffs</span></div>
+      <div class="kpi"><b id="k-rate">–</b><span>No-show rate (all time)</span></div>
+      <div class="kpi"><b id="k-n">0</b><span>Visits with a known outcome</span></div>
+    </div>
+    <div class="card"><h2>Needs staff attention</h2><div id="ho"></div></div>
+    <div class="card"><h2>Today's appointments</h2><table><thead><tr><th>Time</th><th>Patient</th><th>Doctor / service</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table><div class="mu" id="none"></div></div>
+    <div class="card"><h2>No-show rate by week</h2><div class="bars" id="trend"></div></div>
+  </div>
+</main>
+<script>
+const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let tok=sessionStorage.st||'',timer;
+async function call(path,method='GET',body){
+  const r=await fetch(path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));if(r.status===401){out();throw new Error(j.detail)}if(!r.ok)throw new Error(j.detail||'Error');return j}
+function out(){sessionStorage.removeItem('st');tok='';clearInterval(timer);$('#dash').classList.add('hide');$('#login').classList.remove('hide');$('#out').classList.add('hide')}
+$('#out').onclick=out;$('#pw').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
+$('#go').onclick=async()=>{$('#err').textContent='';try{const j=await call('/api/staff/login','POST',{password:$('#pw').value});tok=j.token;sessionStorage.st=tok;enter()}catch(e){$('#err').textContent=e.message}};
+function enter(){$('#login').classList.add('hide');$('#dash').classList.remove('hide');$('#out').classList.remove('hide');load();timer=setInterval(load,30000)}
+async function load(){const d=await call('/api/staff/overview');$('#clinic').textContent='· '+d.clinic;
+  $('#k-today').textContent=d.today.length;$('#k-ho').textContent=d.handoffs.length;
+  $('#k-rate').textContent=d.no_show.no_show_rate==null?'–':(d.no_show.no_show_rate*100).toFixed(1)+'%';$('#k-n').textContent=d.no_show.total;
+  $('#ho').innerHTML=d.handoffs.map(h=>`<div class="ho ${h.urgency}"><b>${h.urgency==='urgent'?'URGENT · ':''}${esc(h.patient?h.patient[0]+' · '+h.patient[1]:'Unknown patient')}</b> <small>${esc(h.created)}</small><br>${esc(h.summary)}<br><button class="g" onclick="resolve(${h.id})">Mark resolved</button></div>`).join('')||'<span class="mu">Nothing waiting.</span>';
+  $('#rows').innerHTML=d.today.map(a=>`<tr><td>${esc(a.time)}</td><td>${esc(a.patient)}<br><small class="mu">${esc(a.phone)}</small></td><td>${esc(a.doctor)}<br><small class="mu">${esc(a.service)}</small></td><td><span class="tag ${a.status}">${a.status.replace('_',' ')}</span></td>
+    <td>${['booked','confirmed'].includes(a.status)?`<button class="g" onclick="mark(${a.id},true)">Attended</button> <button class="r" onclick="mark(${a.id},false)">No-show</button>`:''}</td></tr>`).join('');
+  $('#none').textContent=d.today.length?'':'No appointments today.';
+  const max=Math.max(.1,...d.trend.map(t=>t.rate||0));
+  $('#trend').innerHTML=d.trend.map(t=>`<div class="bar"><div>${t.rate==null?'–':(t.rate*100).toFixed(0)+'%'}</div><i style="height:${t.rate==null?2:Math.max(2,t.rate/max*90)}px"></i>${esc(t.week)}</div>`).join('')}
+async function mark(id,ok){await call(`/api/staff/appointments/${id}/attendance`,'POST',{attended:ok});load()}
+async function resolve(id){await call(`/api/staff/handoffs/${id}/resolve`,'POST');load()}
+tok?enter():0;
+</script>
+</body>
+</html>
