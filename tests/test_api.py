@@ -79,3 +79,42 @@ def test_staff_attendance_updates_metric(client, Session, monkeypatch):
         appt = services.book_appointment(s, p.id, services.available_slots(s, "General")[0].id)
     assert client.post(f"/api/staff/appointments/{appt.id}/attendance", json={"attended": False}, headers=h).json()["status"] == "no_show"
     assert client.get("/api/staff/overview", headers=h).json()["no_show"]["no_show_rate"] == 1.0
+
+
+def test_number_saved_as_name_is_repaired_once_then_remembered(client, Session):
+    with Session() as s:
+        services.register_patient(s, "03024783239", "+923024783239", date(1990, 1, 1))  # the bad old record
+    def otp():
+        code = client.post("/api/auth/request-otp", json={"phone": "03024783239"}).json()["dev_otp"]
+        return client.post("/api/auth/verify-otp", json={"phone": "03024783239", "code": code}).json()
+    j = otp()
+    assert j["status"] == "needs_name"
+    assert client.post("/api/auth/set-name", json={"registration_token": j["registration_token"], "name": "0302"}).status_code == 400
+    ok = client.post("/api/auth/set-name", json={"registration_token": j["registration_token"], "name": "Ahmed Raza"}).json()
+    assert ok["patient"]["name"] == "Ahmed Raza"
+    again = otp()  # next login: straight in, name remembered
+    assert again["status"] == "ok" and again["patient"]["name"] == "Ahmed Raza"
+
+
+def test_register_rejects_number_as_name(client):
+    code = client.post("/api/auth/request-otp", json={"phone": "0300 5550000"}).json()["dev_otp"]
+    tok = client.post("/api/auth/verify-otp", json={"phone": "0300 5550000", "code": code}).json()["registration_token"]
+    r = client.post("/api/auth/register", json={"registration_token": tok, "name": "03005550000", "dob": "1990-01-01"})
+    assert r.status_code == 400
+
+
+def test_buttons_book_cancel_reschedule_and_ownership(client, Session):
+    def hdr(phone, name):
+        return {"Authorization": "Bearer " + login_new(client, phone, name)["token"]}
+    a_h, b_h = hdr("0300 1111111", "Ali"), hdr("0300 2222222", "Sara")
+    with Session() as s:
+        slots = services.available_slots(s, "General")
+    r = client.post("/api/appointments/book", json={"slot_id": slots[0].id}, headers=a_h)
+    assert r.status_code == 200
+    appt = r.json()["appointment"]["appointment_id"]
+    assert client.post("/api/appointments/book", json={"slot_id": slots[0].id}, headers=b_h).status_code == 400  # just taken
+    assert client.post(f"/api/appointments/{appt}/cancel", json={}, headers=b_h).status_code == 404  # not Sara's
+    items = client.get(f"/api/appointments/{appt}/slots", headers=a_h).json()["items"]
+    assert items and client.post(f"/api/appointments/{appt}/reschedule", json={"slot_id": items[0]["slot_id"]}, headers=a_h).status_code == 200
+    assert client.post(f"/api/appointments/{appt}/cancel", json={}, headers=a_h).status_code == 200
+    assert client.post("/api/appointments/book", json={"slot_id": slots[0].id}).status_code == 401

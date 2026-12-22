@@ -20,7 +20,8 @@ from .notify import ConsoleNotifier
 from .reminders import start_scheduler
 from .seed import seed
 from .settings import settings
-from . import tools as tools_module
+from .present import appt_dict, slot_dict
+from .models import Appointment
 
 WEB = Path(__file__).parent / "web"
 notifier = ConsoleNotifier()  # replace with SMS/WhatsApp notifier in production
@@ -29,7 +30,6 @@ notifier = ConsoleNotifier()  # replace with SMS/WhatsApp notifier in production
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     seed()
-    tools_module.set_notifier(notifier)
     sched = start_scheduler(notifier)
     yield
     sched.shutdown()
@@ -174,6 +174,67 @@ def chat_stream_endpoint(body: ChatIn, patient: PatientContext = Depends(current
         yield f"data: {json.dumps({'type': 'done'})}\n\n"
 
     return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+
+# ---------------- appointment actions (buttons call these directly; no LLM involved) ----------------
+class SlotIn(BaseModel):
+    slot_id: int
+
+
+class ReasonIn(BaseModel):
+    reason: str = ""
+
+
+def _own(s, patient: PatientContext, appointment_id: int) -> Appointment:
+    a = s.get(Appointment, appointment_id)
+    if not a or a.patient_id != patient.patient_id:
+        raise HTTPException(404, "Appointment not found.")
+    return a
+
+
+def _act(fn):
+    try:
+        return fn()
+    except services.BookingError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/appointments/book")
+def book(body: SlotIn, patient: PatientContext = Depends(current_patient)):
+    with db.SessionLocal() as s:
+        a = _act(lambda: services.book_appointment(s, patient.patient_id, body.slot_id))
+        return {"appointment": appt_dict(a)}
+
+
+@app.get("/api/appointments/{appointment_id}/slots")
+def other_slots(appointment_id: int, patient: PatientContext = Depends(current_patient)):
+    with db.SessionLocal() as s:
+        a = _own(s, patient, appointment_id)
+        return {"items": [slot_dict(x) for x in services.available_slots(s, a.slot.doctor.service)]}
+
+
+@app.post("/api/appointments/{appointment_id}/reschedule")
+def reschedule(appointment_id: int, body: SlotIn, patient: PatientContext = Depends(current_patient)):
+    with db.SessionLocal() as s:
+        _own(s, patient, appointment_id)
+        a = _act(lambda: services.reschedule_appointment(s, patient.patient_id, appointment_id, body.slot_id, notifier))
+        return {"appointment": appt_dict(a)}
+
+
+@app.post("/api/appointments/{appointment_id}/cancel")
+def cancel(appointment_id: int, body: ReasonIn | None = None, patient: PatientContext = Depends(current_patient)):
+    with db.SessionLocal() as s:
+        _own(s, patient, appointment_id)
+        a = _act(lambda: services.cancel_appointment(s, patient.patient_id, appointment_id, (body.reason if body else ""), notifier))
+        return {"appointment": appt_dict(a)}
+
+
+@app.post("/api/appointments/{appointment_id}/confirm")
+def confirm(appointment_id: int, patient: PatientContext = Depends(current_patient)):
+    with db.SessionLocal() as s:
+        _own(s, patient, appointment_id)
+        a = _act(lambda: services.confirm_appointment(s, patient.patient_id, appointment_id))
+        return {"appointment": appt_dict(a)}
 
 
 # ---------------- staff ----------------

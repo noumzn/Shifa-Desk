@@ -4,8 +4,8 @@ An AI appointment assistant for clinics and labs. Patients log in with a phone c
 move or cancel appointments. The system sends reminders, offers freed slots to a waitlist, and hands every medical
 question to human staff. Staff get a dashboard to mark attendance and track the **no-show rate**, the project's first metric.
 
-**CURRENT STATUS:** web chat, OTP login, booking engine, reminders, waitlist, staff dashboard and emergency guard
-work end to end and are covered by 26 tests. Real SMS/WhatsApp delivery and voice are not built yet.
+**Status (17 Dec 2026):** web chat, OTP login, booking engine, reminders, waitlist, staff dashboard and emergency guard
+work end to end and are covered by 27 tests. Real SMS/WhatsApp delivery and voice are not built yet.
 
 ## Features
 **Patients**
@@ -21,12 +21,13 @@ work end to end and are covered by 26 tests. Real SMS/WhatsApp delivery and voic
 - The assistant never gives medical advice; medical questions create a handoff for staff
 - Emergency keywords are caught by code before the LLM runs and show the emergency number
 - The patient's identity comes from the login token, never from the model
+- The AI has no tool to book, cancel or move appointments: those are buttons that call the API directly, so it can never claim a booking that did not happen
 
 ## Quick start (Windows or any OS)
 ```bash
 uv sync --extra ollama          # or: --extra anthropic / --extra openai
 copy .env.example .env          # macOS/Linux: cp .env.example .env
-uv run pytest                   # 26 tests, no LLM needed
+uv run pytest                   # 27 tests, no LLM needed
 uv run uvicorn shifa_desk.api:app
 ```
 - Patients: http://127.0.0.1:8000
@@ -58,6 +59,7 @@ are slow on CPU. See the troubleshooting notes below.
 | `POST /api/auth/register` | registration token | Create a new patient profile |
 | `POST /api/auth/set-name` | registration token | Fix a profile that has no real name |
 | `POST /api/chat/stream` | patient | Send a message; reply arrives as server-sent events |
+| `POST /api/appointments/book`, `/{id}/reschedule`, `/{id}/cancel`, `/{id}/confirm`; `GET /{id}/slots` | patient | The actions behind the buttons |
 | `POST /api/staff/login` | none | Staff password to staff token |
 | `GET /api/staff/overview` | staff | Today's appointments, handoffs, no-show metrics |
 | `POST /api/staff/appointments/{id}/attendance` | staff | Mark attended or no-show |
@@ -67,14 +69,15 @@ are slow on CPU. See the troubleshooting notes below.
 ```
 src/shifa_desk/
   api.py        FastAPI app and pages        auth.py      OTP, tokens, phone normalisation
-  agent.py      prompt, agent, streaming     tools.py     10 tools the agent can call
+  agent.py      prompt, agent, streaming     tools.py     6 tools the agent can call (look up, show, hand over)
   services.py   all business rules           guard.py     emergency check before the LLM
   models.py     database tables              reminders.py scheduler and reminder sender
   settings.py   .env configuration           notify.py    Notifier interface (console for now)
   web/          index.html (patient), staff.html (staff)
-tests/          26 tests: services, auth, API, agent flow, guard
+tests/          27 tests: services, auth, API, agent flow, guard
+docs/           project-overview.html, architecture.html
 ```
-
+Read `docs/architecture.html` for how the pieces fit together and why.
 
 ## Troubleshooting
 - **`LLM_MODEL` ignored:** a Windows environment variable overrides `.env`. Check with `echo %LLM_MODEL%`.
@@ -84,4 +87,4 @@ tests/          26 tests: services, auth, API, agent flow, guard
 
 ## Before real patients
 Real SMS/WhatsApp notifier, Postgres and a persistent agent memory, HTTPS, per-staff accounts, scripted evaluations
-of the agent, and a stronger model than a small local one. 
+of the agent, and a stronger model than a small local one. Details are in `docs/project-overview.html`.

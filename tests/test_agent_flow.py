@@ -43,14 +43,11 @@ def test_slots_become_ui_event(Session, patient):
     assert "".join(e["text"] for e in evs if e["type"] == "token") == "Here are some times"
 
 
-def test_booking_uses_server_side_patient_not_model(Session, patient):
-    with Session() as s:
-        from shifa_desk import services
-        slot = services.available_slots(s, "General")[0]
-    run([call("book_appointment", {"slot_id": slot.id}), AIMessage(content="Booked!")], PatientContext(patient.id, "Ali"))
-    with Session() as s:
-        appt = s.scalar(select(Appointment))
-        assert appt.patient_id == patient.id and appt.slot_id == slot.id
+def test_agent_has_no_way_to_book_cancel_or_move():
+    from shifa_desk.tools import ALL_TOOLS
+    names = {x.name for x in ALL_TOOLS}
+    assert not names & {"book_appointment", "cancel_appointment", "reschedule_appointment", "confirm_appointment"}
+    assert {"check_availability", "my_appointments", "handoff_to_staff"} <= names
 
 
 def test_handoff_tool_records_patient(Session, patient):

@@ -161,16 +161,35 @@ async function send(text,shown){
         else if(ev.type==='ui')renderUi(ev)}}
   }catch(e){bot.textContent='Connection problem. Please try again.'}
   if(!acc)bot.remove();
-  if(/confirm|تصدیق/i.test(acc)&&/[?؟]/.test(acc))chips([['Yes, confirm','Yes, confirm'],['No','No']]);
   busy=false;$('#msg').focus();
 }
+async function authed(path,method,body){
+  const r=await fetch(path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401){logout();throw new Error('Please log in again.')}
+  if(!r.ok)throw new Error(j.detail||'Something went wrong');return j}
+function say(t){add('m bot',fmt(t))}
+async function run(fn){try{await fn()}catch(e){say(e.message)}}
+function slotsUi(items,onpick){opts(items,s=>`${esc(s.label)}<small>${esc(s.doctor)}</small>`,onpick)}
+function askBook(s,rid){
+  say(`${rid?'Move your appointment to':'Book'} **${s.label}** with ${s.doctor} (${s.service})?`);
+  opts([[rid?'Yes, move it':'Yes, book it',1],['Pick another time',0]],x=>esc(x[0]),x=>{
+    if(!x[1])return say('No problem. Tell me another day or time and I will look again.');
+    run(async()=>{const j=await authed(rid?`/api/appointments/${rid}/reschedule`:'/api/appointments/book','POST',{slot_id:s.slot_id});
+      say(`${rid?'Moved':'Booked'}: **${j.appointment.label}** with ${j.appointment.doctor} (${j.appointment.service}). We will remind you before the visit.`)})})}
 function renderUi(ev){
-  if(ev.kind==='slots')opts(ev.items,s=>`${esc(s.label)}<small>${esc(s.doctor)}</small>`,
-    s=>send(`[picked slot] slot_id=${s.slot_id} (${s.label}, ${s.doctor})`,`${s.label} · ${s.doctor}`));
+  if(ev.kind==='slots')slotsUi(ev.items,s=>askBook(s));
   if(ev.kind==='appointments')ev.items.forEach(a=>{const c=document.createElement('div');c.className='appt';
     c.innerHTML=`<b>${esc(a.label)}</b><span>${esc(a.doctor)} · ${esc(a.service)} · ${esc(a.status)}</span><div></div>`;
-    [['Reschedule','reschedule'],['Cancel','cancel']].forEach(([t,k])=>{const b=document.createElement('button');b.className='opt';b.textContent=t;
-      b.onclick=()=>send(`[${k}] appointment_id=${a.appointment_id}`,`${t} ${a.label}`);c.querySelector('div').append(b)});
+    const acts=[
+      ['Reschedule',()=>run(async()=>{const j=await authed(`/api/appointments/${a.appointment_id}/slots`,'GET');
+        if(!j.items.length)return say('No other open times for this service right now. I can add you to the waitlist if you like.');
+        say('Pick a new time:');slotsUi(j.items,s=>askBook(s,a.appointment_id))})],
+      ['Cancel',()=>{say(`Cancel **${a.label}** with ${a.doctor}?`);
+        opts([['Yes, cancel it',1],['Keep it',0]],x=>esc(x[0]),x=>{if(!x[1])return say('Okay, your appointment stays.');
+          run(async()=>{await authed(`/api/appointments/${a.appointment_id}/cancel`,'POST',{});say(`Cancelled: **${a.label}** with ${a.doctor}.`)})})}]];
+    if(a.status==='booked')acts.unshift(['I will come',()=>run(async()=>{await authed(`/api/appointments/${a.appointment_id}/confirm`,'POST');say(`Thank you, **${a.label}** is confirmed.`)})]);
+    acts.forEach(([t,f])=>{const b=document.createElement('button');b.className='opt';b.textContent=t;b.onclick=f;c.querySelector('div').append(b)});
     $('#log').append(c);scroll()})}
 $('#f').onsubmit=e=>{e.preventDefault();send($('#msg').value)};
 
